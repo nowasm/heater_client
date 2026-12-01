@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>前锋热水器 · 分钟级定时控制</title>
+  <style>
+    :root {
+      --bg: #0e131b;
+      --bg-soft: #151c28;
+      --card: #1a2332;
+      --card-2: #212c3f;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #eef3fb;
+      --muted: #8fa1ba;
+      --accent: #ff7a3d;
+      --accent-glow: rgba(255, 122, 61, 0.25);
+      --teal: #2dd4bf;
+      --blue: #5ca4ff;
+      --danger: #f87171;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top right, rgba(255, 122, 61, 0.08), transparent 40%), var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding-bottom: 48px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 18px 16px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ff7a3d, #ff4d4f);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      box-shadow: 0 8px 20px var(--accent-glow);
+    }
+
+    .brand h1 {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .brand .sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .top-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.err { background: var(--danger); }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--bg-soft);
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--card-2);
+      color: var(--text);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Hero power card */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .hero.is-on {
+      border-color: rgba(255, 122, 61, 0.45);
+      box-shadow: 0 10px 32px rgba(255, 122, 61, 0.14);
+      background: linear-gradient(145deg, rgba(255, 122, 61, 0.12), var(--card) 55%);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: center;
+    }
+
+    @media (max-width: 600px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .power-wrap { justify-content: center; }
+      .temp-metrics { justify-content: center; }
+    }
+
+    .temp-metrics {
+      display: flex;
+      gap: 24px;
+      align-items: baseline;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .metric-val {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1.1;
+    }
+
+    .metric-unit {
+      font-size: 16px;
+      color: var(--muted);
+      margin-left: 2px;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .power-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .power-btn {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: var(--card-2);
+      color: var(--muted);
+      font-size: 32px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.25s;
+    }
+
+    .power-btn:hover { transform: scale(1.04); }
+    .power-btn:active { transform: scale(0.97); }
+
+    .hero.is-on .power-btn {
+      background: linear-gradient(135deg, #ff7a3d, #ff4d4f);
+      border-color: rgba(255, 255, 255, 0.25);
+      color: #fff;
+      box-shadow: 0 0 28px var(--accent-glow);
+    }
+
+    .temp-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      min-width: 150px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .upcoming-bar {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(92, 164, 255, 0.1);
+      border: 1px solid rgba(92, 164, 255, 0.22);
+      font-size: 13px;
+      color: #cfe3ff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover { background: #2a384f; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.primary {
+      background: linear-gradient(135deg, #ff7a3d, #f25c3b);
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .btn.teal {
+      background: rgba(45, 212, 191, 0.15);
+      border-color: rgba(45, 212, 191, 0.35);
+      color: var(--teal);
+    }
+    .btn.danger {
+      background: rgba(248, 113, 113, 0.12);
+      border-color: rgba(248, 113, 113, 0.3);
+      color: var(--danger);
+    }
+    .btn.sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    input[type="time"],
+    select {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+      width: 100%;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    /* Schedules */
+    .schedule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sched-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .sched-item.disabled { opacity: 0.58; }
+
+    .sched-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .sched-time {
+      font-size: 28px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.5px;
+      min-width: 82px;
+    }
+
+    .sched-info .sched-name {
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sched-info .sched-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .pill.on { background: rgba(255, 122, 61, 0.18); color: #ff9c6e; }
+    .pill.off { background: rgba(143, 161, 186, 0.18); color: #cbd5e1; }
+    .pill.ok { background: rgba(52, 211, 153, 0.18); color: var(--ok); }
+    .pill.err { background: rgba(248, 113, 113, 0.18); color: var(--danger); }
+
+    .sched-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Toggle switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #334155;
+      border-radius: 999px;
+      transition: 0.25s;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      border-radius: 50%;
+      transition: 0.25s;
+    }
+    .switch input:checked + .slider { background-color: var(--accent); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    /* Countdown */
+    .countdown-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .quick-mins {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .countdown-active {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(255, 122, 61, 0.12);
+      border: 1px solid rgba(255, 122, 61, 0.35);
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .countdown-clock {
+      font-size: 26px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #ffb188;
+    }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    .days-picker {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .day-chip {
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .day-chip.selected {
+      background: rgba(255, 122, 61, 0.22);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      place-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Tables / Logs */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1f2937;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 200;
+      font-size: 13px;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .discovered-card {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    code {
+      background: rgba(255, 255, 255, 0.07);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">🔥</div>
+        <div>
+          <h1 id="deviceTitle">前锋热水器</h1>
+          <div class="sub">精确到分钟的局域网 / 云端定时控制面板</div>
+        </div>
+      </div>
+      <div class="top-meta">
+        <span class="badge"><span id="onlineDot" class="dot"></span><span id="modeBadge">加载中...</span></span>
+        <span class="badge" id="serverClock">--:--:--</span>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="control">⏱ 定时与控制</button>
+      <button class="tab-btn" data-tab="settings">📡 设备与协议设置</button>
+      <button class="tab-btn" data-tab="logs">📋 执行日志</button>
+    </nav>
+
+    <!-- TAB 1: Control & Minute Schedules -->
+    <section id="tab-control" class="panel active">
+      <div id="heroCard" class="card hero">
+        <div class="hero-grid">
+          <div>
+            <div class="temp-metrics">
+              <div>
+                <div class="metric-label">当前状态</div>
+                <div id="powerLabel" class="metric-val" style="font-size: 28px;">--</div>
+              </div>
+              <div>
+                <div class="metric-label">目标温度</div>
+                <div><span id="tempSetVal" class="metric-val">--</span><span class="metric-unit">°C</span></div>
+              </div>
+              <div>
+                <div class="metric-label">当前水温</div>
+                <div><span id="tempCurVal" class="metric-val" style="color: var(--teal);">--</span><span class="metric-unit">°C</span></div>
+              </div>
+            </div>
+            <div id="statusMsg" class="hint">正在读取设备状态...</div>
+          </div>
+
+          <div class="power-wrap">
+            <button id="powerBtn" class="power-btn" title="点击切换开关">⏻</button>
+            <span id="powerBtnHint" class="hint">点击开关</span>
+          </div>
+        </div>
+
+        <div class="temp-slider-row">
+          <span class="hint" style="min-width: 72px;">设温调节：</span>
+          <input id="tempSlider" type="range" min="30" max="65" step="1" value="42" />
+          <strong id="tempSliderDisplay" style="min-width: 44px; text-align: right;">42°C</strong>
+          <button id="applyTempBtn" class="btn sm primary">设定温度</button>
+          <button id="refreshStatusBtn" class="btn sm">刷新状态</button>
+        </div>
+
+        <div id="upcomingBar" class="upcoming-bar" style="display: none;">
+          <span id="upcomingText"></span>
+          <span id="upcomingRemain" style="font-weight: 700;"></span>
+        </div>
+      </div>
+
+      <!-- Minute-Precise Schedules -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⏰ 分钟级预约定时（支持任意 HH:MM）</div>
+          <button id="addScheduleBtn" class="btn primary">+ 添加分钟定时</button>
+        </div>
+        <div id="scheduleList" class="schedule-list"></div>
+      </div>
+
+      <!-- Minute-Precise Countdown -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⏳ 精确分钟倒计时开关</div>
+        </div>
+
+        <div id="countdownActiveBox" class="countdown-active" style="display: none;">
+          <div>
+            <div id="countdownActiveDesc" style="font-weight: 700;"></div>
+            <div id="countdownActiveTarget" class="hint"></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span id="countdownClock" class="countdown-clock">00:00</span>
+            <button id="cancelCountdownBtn" class="btn sm danger">取消倒计时</button>
+          </div>
+        </div>
+
+        <div class="countdown-row">
+          <div style="width: 110px;">
+            <input id="cdMinutes" type="number" min="1" max="1440" value="30" placeholder="分钟数" />
+          </div>
+          <span class="hint">分钟后</span>
+          <div style="width: 160px;">
+            <select id="cdAction">
+              <option value="off">关闭热水器</option>
+              <option value="on">打开热水器</option>
+              <option value="on_temp">打开并设温</option>
+            </select>
+          </div>
+          <div id="cdTempWrap" style="width: 96px; display: none;">
+            <input id="cdTemp" type="number" min="30" max="75" value="42" placeholder="°C" />
+          </div>
+          <button id="startCountdownBtn" class="btn primary">启动倒计时</button>
+        </div>
+
+        <div class="quick-mins">
+          <span class="hint" style="margin-right: 4px; align-self: center;">快捷分钟：</span>
+          <button class="btn sm" data-qmin="10">10 分钟</button>
+          <button class="btn sm" data-qmin="20">20 分钟</button>
+          <button class="btn sm" data-qmin="35">35 分钟</button>
+          <button class="btn sm" data-qmin="45">45 分钟</button>
+          <button class="btn sm" data-qmin="75">1小时15分</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Settings & Protocol -->
+    <section id="tab-settings" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔗 连接方式与设备参数</div>
+          <span id="lanUrlHint" class="hint"></span>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>工作模式</label>
+            <select id="cfgMode">
+              <option value="mock">模拟测试模式（无需硬件即可体验定时）</option>
+              <option value="lan">局域网本地直控（Tuya LAN TCP 6668，推荐）</option>
+              <option value="cloud">涂鸦云端 OpenAPI 控制（支持外网远程）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>设备名称</label>
+            <input id="cfgName" type="text" placeholder="前锋热水器" />
+          </div>
+
+          <div class="field">
+            <label>Device ID (gwId)</label>
+            <input id="cfgDeviceId" type="text" placeholder="例如 bf1234567890abcdef" />
+          </div>
+          <div class="field">
+            <label>Local Key（16位局域网加密密钥）</label>
+            <input id="cfgLocalKey" type="password" placeholder="从涂鸦开放平台导入或粘贴" />
+          </div>
+
+          <div class="field">
+            <label>热水器局域网 IP</label>
+            <input id="cfgIp" type="text" placeholder="例如 192.168.1.105" />
+          </div>
+          <div class="field">
+            <label>涂鸦局域网协议版本</label>
+            <select id="cfgVersion">
+              <option value="3.3">3.3（常见 Wi-Fi 热水器）</option>
+              <option value="3.4">3.4（带会话协商）</option>
+              <option value="3.5">3.5（新一代 GCM 加密）</option>
+              <option value="3.1">3.1（早期设备）</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
+          <div class="card-title" style="margin-bottom: 10px; font-size: 14px;">🎛 DP 数据点映射（不同型号前锋热水器可在此核对调整）</div>
+          <div class="form-grid">
+            <div class="field">
+              <label>局域网 电源开关 DP 编号</label>
+              <input id="cfgSwitchDp" type="text" placeholder="通常为 1" />
+            </div>
+            <div class="field">
+              <label>云端 电源开关 Code</label>
+              <input id="cfgCloudSwitchCode" type="text" placeholder="通常为 switch 或 switch_1" />
+            </div>
+            <div class="field">
+              <label>局域网 目标温度 DP 编号</label>
+              <input id="cfgTempSetDp" type="text" placeholder="通常为 2 或 9" />
+            </div>
+            <div class="field">
+              <label>云端 目标温度 Code</label>
+              <input id="cfgCloudTempCode" type="text" placeholder="通常为 temp_set" />
+            </div>
+            <div class="field">
+              <label>局域网 当前水温 DP 编号</label>
+              <input id="cfgTempCurDp" type="text" placeholder="通常为 3 或 10" />
+            </div>
+            <div class="field">
+              <label>温度倍率（若原始值 420 表示 42°C 请填 10）</label>
+              <select id="cfgTempScale">
+                <option value="1">1（原始值 42 = 42°C）</option>
+                <option value="10">10（原始值 420 = 42.0°C）</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
+          <div class="card-title" style="margin-bottom: 10px; font-size: 14px;">☁ 涂鸦 IoT 开放平台参数（用于一键导入 Local Key 或云端控制）</div>
+          <div class="form-grid">
+            <div class="field">
+              <label>数据中心区域</label>
+              <select id="cfgCloudRegion">
+                <option value="cn">中国数据中心 (openapi.tuyacn.com)</option>
+                <option value="us">美西数据中心 (openapi.tuyaus.com)</option>
+                <option value="eu">欧洲数据中心 (openapi.tuyaeu.com)</option>
+                <option value="in">印度数据中心 (openapi.tuyain.com)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>涂鸦用户 UID（可选，填了可拉取名下所有设备）</label>
+              <input id="cfgCloudUid" type="text" placeholder="例如 ay168xxxxxxxx" />
+            </div>
+            <div class="field">
+              <label>Access ID / Client ID</label>
+              <input id="cfgCloudAccessId" type="text" placeholder="涂鸦云项目概览中的 Access ID" />
+            </div>
+            <div class="field">
+              <label>Access Secret / Client Secret</label>
+              <input id="cfgCloudAccessSecret" type="password" placeholder="涂鸦云项目概览中的 Access Secret" />
+            </div>
+            <div class="field full" style="display: flex; align-items: center; gap: 8px;">
+              <input id="cfgFallback" type="checkbox" style="width: auto;" />
+              <label for="cfgFallback" style="margin: 0; cursor: pointer;">局域网控制失败时，自动回退到涂鸦云端 OpenAPI 兜底执行</label>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;">
+          <button id="saveConfigBtn" class="btn primary">💾 保存配置并测试连接</button>
+          <button id="scanLanBtn" class="btn teal">📡 扫描局域网涂鸦设备 (5秒)</button>
+          <button id="cloudImportBtn" class="btn">☁ 从涂鸦开放平台导入 Local Key &amp; DP</button>
+        </div>
+
+        <div id="scanResults" style="margin-top: 12px;"></div>
+        <div id="cloudImportResults" style="margin-top: 12px;"></div>
+      </div>
+
+      <!-- Raw DP Inspector -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔍 实时 DP 数据点查看与调试</div>
+          <button id="pollDpBtn" class="btn sm">重新读取全部 DP</button>
+        </div>
+        <p class="hint" style="margin-bottom: 10px;">
+          连接真实热水器后，点击「重新读取全部 DP」即可看到热水器上报的所有 DP 编号与数值；你也可以在下方直接发送单个 DP 指令来确认前锋热水器的电源开关编号。
+        </p>
+        <div id="dpTableWrap"></div>
+        <div class="countdown-row" style="margin-top: 12px;">
+          <div style="width: 130px;"><input id="rawDpKey" type="text" placeholder="DP 编号或 Code" /></div>
+          <div style="width: 140px;">
+            <select id="rawDpType">
+              <option value="bool">布尔 (true/false)</option>
+              <option value="int">整数 (如温度 45)</option>
+              <option value="str">字符串</option>
+            </select>
+          </div>
+          <div style="flex: 1; min-width: 120px;"><input id="rawDpVal" type="text" placeholder="值，如 true / false / 45" /></div>
+          <button id="sendRawDpBtn" class="btn sm primary">发送测试 DP</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Logs -->
+    <section id="tab-logs" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📋 控制与定时执行记录</div>
+          <button id="clearLogsBtn" class="btn sm danger">清空日志</button>
+        </div>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>来源</th>
+                <th>动作</th>
+                <th>通道</th>
+                <th>结果</th>
+                <th>耗时</th>
+              </tr>
+            </thead>
+            <tbody id="logsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Schedule Create/Edit Modal -->
+  <div id="schedModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-header">
+        <div id="schedModalTitle" class="card-title">添加分钟级定时</div>
+        <button id="closeModalBtn" class="btn sm">✕</button>
+      </div>
+      <input type="hidden" id="mSchedId" />
+      <div class="form-grid">
+        <div class="field full">
+          <label>任务名称</label>
+          <input id="mSchedName" type="text" placeholder="例如：下班前加热 / 睡前关闭" />
+        </div>
+        <div class="field">
+          <label>精确时间（小时 : 分钟）</label>
+          <input id="mSchedTime" type="time" value="21:35" />
+        </div>
+        <div class="field">
+          <label>执行动作</label>
+          <select id="mSchedAction">
+            <option value="on">打开热水器</option>
+            <option value="off">关闭热水器</option>
+            <option value="on_temp">打开热水器并设定温度</option>
+          </select>
+        </div>
+        <div class="field full" id="mTempField" style="display: none;">
+          <label>目标温度 (°C)</label>
+          <input id="mSchedTemp" type="number" min="30" max="75" value="42" />
+        </div>
+        <div class="field full">
+          <label>重复规则</label>
+          <select id="mSchedRepeat">
+            <option value="daily">每天</option>
+            <option value="weekdays">工作日（周一至周五）</option>
+            <option value="weekends">周末（周六、周日）</option>
+            <option value="once">仅执行一次</option>
+            <option value="custom">自定义星期</option>
+          </select>
+        </div>
+        <div class="field full" id="mDaysField" style="display: none;">
+          <label>选择星期</label>
+          <div class="days-picker" id="mDaysPicker">
+            <span class="day-chip" data-day="0">周一</span>
+            <span class="day-chip" data-day="1">周二</span>
+            <span class="day-chip" data-day="2">周三</span>
+            <span class="day-chip" data-day="3">周四</span>
+            <span class="day-chip" data-day="4">周五</span>
+            <span class="day-chip" data-day="5">周六</span>
+            <span class="day-chip" data-day="6">周日</span>
+          </div>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+        <button id="cancelModalBtn" class="btn">取消</button>
+        <button id="saveSchedBtn" class="btn primary">保存定时任务</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const DAY_NAMES = ["一", "二", "三", "四", "五", "六", "日"];
+    let state = null;
+    let configDirty = false;
+    let serverOffsetMs = 0;
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    async function api(url, method = "GET", body = null) {
+      const opts = { method, headers: {} };
+      if (body !== null) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || `请求失败 (${res.status})`);
+      }
+      return data;
+    }
+
+    function formatDuration(sec) {
+      sec = Math.max(0, Math.floor(sec));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${h}小时 ${m}分`;
+      if (m > 0) return `${m}分 ${String(s).padStart(2, "0")}秒`;
+      return `${s}秒`;
+    }
+
+    function repeatLabel(s) {
+      if (s.repeat === "once") return "仅一次";
+      if (s.repeat === "daily") return "每天";
+      if (s.repeat === "weekdays") return "工作日";
+      if (s.repeat === "weekends") return "周末";
+      return "每周" + (s.days || []).map((d) => DAY_NAMES[d]).join("、");
+    }
+
+    function actionBadge(action, temp) {
+      if (action === "off") return `<span class="pill off">关闭</span>`;
+      if (action === "on_temp") return `<span class="pill on">开启 · ${temp}°C</span>`;
+      return `<span class="pill on">开启</span>`;
+    }
+
+    function renderStatus(status) {
+      if (!status) return;
+      $("deviceTitle").textContent = status.name || "前锋热水器";
+      const isOn = status.power === true;
+      $("heroCard").classList.toggle("is-on", isOn);
+      $("powerLabel").textContent = status.power === null ? "未知" : (isOn ? "已开启" : "已关闭");
+      $("powerBtnHint").textContent = isOn ? "点击关闭" : "点击开启";
+      $("tempSetVal").textContent = status.temp_set ?? "--";
+      $("tempCurVal").textContent = status.temp_current ?? "--";
+      $("statusMsg").textContent = status.message || "";
+
+      if (status.temp_set !== null && status.temp_set !== undefined) {
+        $("tempSlider").value = status.temp_set;
+        $("tempSliderDisplay").textContent = `${status.temp_set}°C`;
+      }
+
+      const modeMap = { mock: "模拟模式", lan: "局域网直连", cloud: "云端控制" };
+      $("modeBadge").textContent = `${modeMap[status.mode] || status.mode} · ${status.online ? "在线" : "离线"}`;
+      const dot = $("onlineDot");
+      dot.className = "dot " + (status.online ? (status.mode === "mock" ? "warn" : "ok") : "err");
+
+      renderDpTable(status.raw_dps || {});
+    }
+
+    function renderDpTable(dps) {
+      const entries = Object.entries(dps);
+      if (!entries.length) {
+        $("dpTableWrap").innerHTML = `<div class="hint">暂无 DP 数据（请先配置并连接设备，再点击上方「重新读取全部 DP」）</div>`;
+        return;
+      }
+      let html = `<table><thead><tr><th>DP 编号 / Code</th><th>当前值</th><th>类型</th></tr></thead><tbody>`;
+      for (const [k, v] of entries) {
+        html += `<tr><td><code>${escapeHtml(k)}</code></td><td><code>${escapeHtml(JSON.stringify(v))}</code></td><td>${typeof v}</td></tr>`;
+      }
+      html += `</tbody></table>`;
+      $("dpTableWrap").innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function renderSchedules(list) {
+      const wrap = $("scheduleList");
+      if (!list || !list.length) {
+        wrap.innerHTML = `<div class="hint" style="padding: 12px 0;">还没有定时任务，点击右上角「+ 添加分钟定时」创建你的精确分钟开关计划。</div>`;
+        return;
+      }
+      wrap.innerHTML = list.map((s) => {
+        const hh = String(s.hour).padStart(2, "0");
+        const mm = String(s.minute).padStart(2, "0");
+        const lastInfo = s.last_run_at
+          ? ` · 上次执行 ${s.last_run_at} (${s.last_status === "success" ? "成功" : "失败"})`
+          : "";
+        return `
+          <div class="sched-item ${s.enabled ? "" : "disabled"}">
+            <div class="sched-left">
+              <div class="sched-time">${hh}:${mm}</div>
+              <div class="sched-info">
+                <div class="sched-name">
+                  <span>${escapeHtml(s.name)}</span>
+                  ${actionBadge(s.action, s.target_temp)}
+                </div>
+                <div class="sched-meta">${repeatLabel(s)}${escapeHtml(lastInfo)}</div>
+              </div>
+            </div>
+            <div class="sched-actions">
+              <button class="btn sm" onclick="runScheduleNow('${s.id}')" title="立即下发测试">测试</button>
+              <button class="btn sm" onclick="openEditModal('${s.id}')">编辑</button>
+              <button class="btn sm danger" onclick="deleteSchedule('${s.id}')">删除</button>
+              <label class="switch">
+                <input type="checkbox" ${s.enabled ? "checked" : ""} onchange="toggleSchedule('${s.id}', this.checked)" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderCountdown(cd) {
+      const box = $("countdownActiveBox");
+      if (!cd || !cd.active || !cd.target_ts || cd.target_ts * 1000 <= Date.now() + serverOffsetMs) {
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "flex";
+      const actText = cd.action === "off" ? "自动关闭热水器" : (cd.action === "on_temp" ? `自动开启并设温 ${cd.target_temp}°C` : "自动开启热水器");
+      $("countdownActiveDesc").textContent = `倒计时进行中：${actText}`;
+      const targetDt = new Date(cd.target_ts * 1000);
+      $("countdownActiveTarget").textContent = `预计触发时间：${targetDt.toLocaleTimeString("zh-CN", { hour12: false })}`;
+      updateLiveClocks();
+    }
+
+    function renderUpcoming(up) {
+      const bar = $("upcomingBar");
+      if (!up) {
+        bar.style.display = "none";
+        return;
+      }
+      bar.style.display = "flex";
+      const actText = up.action === "off" ? "关闭" : (up.action === "on_temp" ? `开启(${up.target_temp}°C)` : "开启");
+      $("upcomingText").textContent = `下次计划：${up.run_at} · ${up.name} (${actText})`;
+      $("upcomingRemain").textContent = `还有 ${formatDuration(up.in_seconds)}`;
+    }
+
+    function renderConfig(cfg, lanUrl) {
+      if (!cfg || configDirty) return;
+      $("cfgMode").value = cfg.mode || "mock";
+      $("cfgName").value = cfg.name || "前锋热水器";
+      $("cfgDeviceId").value = cfg.device_id || "";
+      $("cfgLocalKey").value = cfg.local_key || "";
+      $("cfgIp").value = cfg.ip || "";
+      $("cfgVersion").value = cfg.protocol_version || "3.3";
+      $("cfgSwitchDp").value = cfg.switch_dp || "1";
+      $("cfgTempSetDp").value = cfg.temp_set_dp || "2";
+      $("cfgTempCurDp").value = cfg.temp_current_dp || "3";
+      $("cfgTempScale").value = String(cfg.temp_scale || 1);
+      $("cfgCloudRegion").value = cfg.cloud_region || "cn";
+      $("cfgCloudAccessId").value = cfg.cloud_access_id || "";
+      $("cfgCloudAccessSecret").value = cfg.cloud_access_secret || "";
+      $("cfgCloudUid").value = cfg.cloud_uid || "";
+      $("cfgCloudSwitchCode").value = cfg.cloud_switch_code || "switch";
+      $("cfgCloudTempCode").value = cfg.cloud_temp_code || "temp_set";
+      $("cfgFallback").checked = Boolean(cfg.lan_fallback_to_cloud);
+      if (lanUrl) {
+        $("lanUrlHint").innerHTML = `手机同 Wi-Fi 访问：<code>${escapeHtml(lanUrl)}</code>`;
+      }
+    }
+
+    function renderLogs(logs) {
+      const tbody = $("logsTbody");
+      if (!logs || !logs.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="hint">暂无执行记录</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = logs.map((l) => `
+        <tr>
+          <td style="white-space: nowrap;">${escapeHtml(l.time)}</td>
+          <td>${escapeHtml(l.source)}</td>
+          <td>${escapeHtml(l.action)}</td>
+          <td><code>${escapeHtml(l.mode)}</code></td>
+          <td>
+            <span class="pill ${l.success ? "ok" : "err"}">${l.success ? "成功" : "失败"}</span>
+            <span class="hint" style="margin-left: 6px;">${escapeHtml(l.message || "")}</span>
+          </td>
+          <td>${l.latency_ms}ms</td>
+        </tr>
+      `).join("");
+    }
+
+    function updateLiveClocks() {
+      const now = new Date(Date.now() + serverOffsetMs);
+      $("serverClock").textContent = now.toLocaleTimeString("zh-CN", { hour12: false });
+      if (state && state.countdown && state.countdown.active) {
+        const remain = Math.max(0, Math.floor(state.countdown.target_ts - now.getTime() / 1000));
+        const h = Math.floor(remain / 3600);
+        const m = Math.floor((remain % 3600) / 60);
+        const s = remain % 60;
+        $("countdownClock").textContent = h > 0
+          ? `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+          : `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+    }
+
+    async function refreshState(pollDevice = true) {
+      try {
+        const data = await api(`/api/state?poll=${pollDevice ? 1 : 0}`);
+        state = data;
+        serverOffsetMs = data.server_ts * 1000 - Date.now();
+        if (data.status) renderStatus(data.status);
+        renderSchedules(data.schedules);
+        renderCountdown(data.countdown);
+        renderUpcoming(data.next_upcoming);
+        renderConfig(data.device, data.lan_url);
+        renderLogs(data.logs);
+      } catch (err) {
+        showToast("同步失败：" + err.message);
+      }
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        $("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Mark config dirty on edit so polling never overwrites user typing
+    document.querySelectorAll("#tab-settings input, #tab-settings select").forEach((el) => {
+      el.addEventListener("input", () => { configDirty = true; });
+      el.addEventListener("change", () => { configDirty = true; });
+    });
+
+    // Power toggle
+    $("powerBtn").addEventListener("click", async () => {
+      const currentOn = state?.status?.power === true;
+      const action = currentOn ? "off" : "on";
+      $("powerBtn").disabled = true;
+      try {
+        const res = await api("/api/control", "POST", { action });
+        renderStatus(res.status);
+        showToast(res.result.message);
+        refreshState(false);
+      } catch (err) {
+        showToast("控制失败：" + err.message);
+      } finally {
+        $("powerBtn").disabled = false;
+      }
+    });
+
+    // Temp slider
+    $("tempSlider").addEventListener("input", (e) => {
+      $("tempSliderDisplay").textContent = `${e.target.value}°C`;
+    });
+
+    $("applyTempBtn").addEventListener("click", async () => {
+      const temp = parseInt($("tempSlider").value, 10);
+      try {
+        const res = await api("/api/control", "POST", { action: "set_temp", target_temp: temp });
+        renderStatus(res.status);
+        showToast(res.result.message);
+        refreshState(false);
+      } catch (err) {
+        showToast("设温失败：" + err.message);
+      }
+    });
+
+    $("refreshStatusBtn").addEventListener("click", () => {
+      refreshState(true);
+      showToast("正在刷新设备状态...");
+    });
+
+    // Countdown controls
+    $("cdAction").addEventListener("change", () => {
+      $("cdTempWrap").style.display = $("cdAction").value === "on_temp" ? "block" : "none";
+    });
+
+    document.querySelectorAll("[data-qmin]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $("cdMinutes").value = btn.dataset.qmin;
+      });
+    });
+
+    $("startCountdownBtn").addEventListener("click", async () => {
+      const minutes = parseInt($("cdMinutes").value, 10);
+      const action = $("cdAction").value;
+      const target_temp = action === "on_temp" ? parseInt($("cdTemp").value, 10) : null;
+      try {
+        const res = await api("/api/countdown", "POST", { minutes, action, target_temp });
+        state.countdown = res.countdown;
+        renderCountdown(res.countdown);
+        renderUpcoming(res.next_upcoming);
+        showToast(`已启动 ${minutes} 分钟倒计时`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    $("cancelCountdownBtn").addEventListener("click", async () => {
+      const res = await api("/api/countdown", "DELETE");
+      state.countdown = res.countdown;
+      renderCountdown(res.countdown);
+      renderUpcoming(res.next_upcoming);
+      showToast("倒计时已取消");
+    });
+
+    // Schedule modal
+    function openModal() { $("schedModal").classList.add("open"); }
+    function closeModal() { $("schedModal").classList.remove("open"); }
+
+    $("addScheduleBtn").addEventListener("click", () => {
+      $("schedModalTitle").textContent = "添加分钟级定时";
+      $("mSchedId").value = "";
+      $("mSchedName").value = "";
+      const now = new Date();
+      now.setMinutes(now.getMinutes() + 5);
+      $("mSchedTime").value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      $("mSchedAction").value = "on";
+      $("mSchedTemp").value = "42";
+      $("mTempField").style.display = "none";
+      $("mSchedRepeat").value = "daily";
+      $("mDaysField").style.display = "none";
+      document.querySelectorAll("#mDaysPicker .day-chip").forEach((c) => c.classList.add("selected"));
+      openModal();
+    });
+
+    window.openEditModal = function (id) {
+      const s = (state?.schedules || []).find((x) => x.id === id);
+      if (!s) return;
+      $("schedModalTitle").textContent = "编辑分钟级定时";
+      $("mSchedId").value = s.id;
+      $("mSchedName").value = s.name;
+      $("mSchedTime").value = `${String(s.hour).padStart(2, "0")}:${String(s.minute).padStart(2, "0")}`;
+      $("mSchedAction").value = s.action;
+      $("mSchedTemp").value = s.target_temp || 42;
+      $("mTempField").style.display = s.action === "on_temp" ? "block" : "none";
+      $("mSchedRepeat").value = s.repeat;
+      $("mDaysField").style.display = s.repeat === "custom" ? "block" : "none";
+      const daySet = new Set(s.days || []);
+      document.querySelectorAll("#mDaysPicker .day-chip").forEach((c) => {
+        c.classList.toggle("selected", daySet.has(parseInt(c.dataset.day, 10)));
+      });
+      openModal();
+    };
+
+    $("closeModalBtn").addEventListener("click", closeModal);
+    $("cancelModalBtn").addEventListener("click", closeModal);
+    $("mSchedAction").addEventListener("change", () => {
+      $("mTempField").style.display = $("mSchedAction").value === "on_temp" ? "block" : "none";
+    });
+    $("mSchedRepeat").addEventListener("change", () => {
+      $("mDaysField").style.display = $("mSchedRepeat").value === "custom" ? "block" : "none";
+    });
+    document.querySelectorAll("#mDaysPicker .day-chip").forEach((chip) => {
+      chip.addEventListener("click", () => chip.classList.toggle("selected"));
+    });
+
+    $("saveSchedBtn").addEventListener("click", async () => {
+      const [hStr, mStr] = ($("mSchedTime").value || "00:00").split(":");
+      const days = [...document.querySelectorAll("#mDaysPicker .day-chip.selected")].map((c) => parseInt(c.dataset.day, 10));
+      const payload = {
+        id: $("mSchedId").value || undefined,
+        name: $("mSchedName").value.trim(),
+        hour: parseInt(hStr, 10),
+        minute: parseInt(mStr, 10),
+        action: $("mSchedAction").value,
+        target_temp: $("mSchedAction").value === "on_temp" ? parseInt($("mSchedTemp").value, 10) : null,
+        repeat: $("mSchedRepeat").value,
+        days,
+        enabled: true,
+      };
+      try {
+        const res = await api("/api/schedules", "POST", payload);
+        state.schedules = res.schedules;
+        renderSchedules(res.schedules);
+        renderUpcoming(res.next_upcoming);
+        closeModal();
+        showToast("定时任务已保存");
+      } catch (err) {
+        showToast("保存失败：" + err.message);
+      }
+    });
+
+    window.toggleSchedule = async function (id, enabled) {
+      try {
+        const res = await api(`/api/schedules/${id}/toggle`, "POST", { enabled });
+        state.schedules = res.schedules;
+        renderSchedules(res.schedules);
+        renderUpcoming(res.next_upcoming);
+        showToast(enabled ? "已启用该定时" : "已暂停该定时");
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    window.deleteSchedule = async function (id) {
+      if (!confirm("确定删除这个定时任务吗？")) return;
+      const res = await api(`/api/schedules/${id}`, "DELETE");
+      state.schedules = res.schedules;
+      renderSchedules(res.schedules);
+      renderUpcoming(res.next_upcoming);
+      showToast("已删除定时任务");
+    };
+
+    window.runScheduleNow = async function (id) {
+      try {
+        const res = await api(`/api/schedules/${id}/run`, "POST", {});
+        renderStatus(res.status);
+        showToast(res.result.message);
+        refreshState(false);
+      } catch (err) {
+        showToast("测试失败：" + err.message);
+      }
+    };
+
+    // Settings actions
+    $("saveConfigBtn").addEventListener("click", async () => {
+      const payload = {
+        mode: $("cfgMode").value,
+        name: $("cfgName").value.trim() || "前锋热水器",
+        device_id: $("cfgDeviceId").value.trim(),
+        local_key: $("cfgLocalKey").value.trim(),
+        ip: $("cfgIp").value.trim(),
+        protocol_version: $("cfgVersion").value,
+        switch_dp: $("cfgSwitchDp").value.trim() || "1",
+        temp_set_dp: $("cfgTempSetDp").value.trim() || "2",
+        temp_current_dp: $("cfgTempCurDp").value.trim() || "3",
+        temp_scale: parseInt($("cfgTempScale").value, 10) || 1,
+        cloud_region: $("cfgCloudRegion").value,
+        cloud_access_id: $("cfgCloudAccessId").value.trim(),
+        cloud_access_secret: $("cfgCloudAccessSecret").value.trim(),
+        cloud_uid: $("cfgCloudUid").value.trim(),
+        cloud_switch_code: $("cfgCloudSwitchCode").value.trim() || "switch",
+        cloud_temp_code: $("cfgCloudTempCode").value.trim() || "temp_set",
+        lan_fallback_to_cloud: $("cfgFallback").checked,
+      };
+      try {
+        const res = await api("/api/config", "POST", payload);
+        configDirty = false;
+        renderStatus(res.status);
+        showToast("配置已保存");
+      } catch (err) {
+        showToast("保存失败：" + err.message);
+      }
+    });
+
+    $("scanLanBtn").addEventListener("click", async () => {
+      const btn = $("scanLanBtn");
+      btn.disabled = true;
+      btn.textContent = "📡 正在扫描局域网 (5秒)...";
+      $("scanResults").innerHTML = `<div class="hint">正在监听 UDP 6666 / 6667 / 7000...</div>`;
+      try {
+        const res = await api("/api/scan", "POST", { timeout: 5 });
+        if (!res.devices.length) {
+          $("scanResults").innerHTML = `<div class="hint">在当前局域网（本机 IP: <code>${escapeHtml(res.local_ip)}</code>）未发现涂鸦设备广播。请确认电脑和热水器在同一路由器 Wi-Fi 下，且防火墙允许 Python 接收 UDP 6666/6667/7000。</div>`;
+        } else {
+          $("scanResults").innerHTML = res.devices.map((d) => `
+            <div class="discovered-card">
+              <div>
+                <strong>IP: ${escapeHtml(d.ip)}</strong> · 协议 <code>v${escapeHtml(d.version)}</code><br/>
+                <span class="hint">Device ID: <code>${escapeHtml(d.gwId)}</code> · ProductKey: <code>${escapeHtml(d.productKey || "-")}</code></span>
+              </div>
+              <button class="btn sm primary" onclick='applyScanned(${JSON.stringify(d)})'>填入此设备</button>
+            </div>
+          `).join("");
+        }
+      } catch (err) {
+        $("scanResults").innerHTML = `<div class="hint" style="color: var(--danger);">扫描出错：${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📡 扫描局域网涂鸦设备 (5秒)";
+      }
+    });
+
+    window.applyScanned = function (d) {
+      $("cfgMode").value = "lan";
+      $("cfgDeviceId").value = d.gwId || "";
+      $("cfgIp").value = d.ip || "";
+      if (["3.1", "3.3", "3.4", "3.5"].includes(d.version)) {
+        $("cfgVersion").value = d.version;
+      }
+      configDirty = true;
+      showToast("已填入扫描到的设备信息，请补充 Local Key 后保存");
+    };
+
+    $("cloudImportBtn").addEventListener("click", async () => {
+      const btn = $("cloudImportBtn");
+      btn.disabled = true;
+      $("cloudImportResults").innerHTML = `<div class="hint">正在请求涂鸦开放平台...</div>`;
+      try {
+        const res = await api("/api/cloud/import", "POST", {
+          cloud_region: $("cfgCloudRegion").value,
+          cloud_access_id: $("cfgCloudAccessId").value.trim(),
+          cloud_access_secret: $("cfgCloudAccessSecret").value.trim(),
+          device_id: $("cfgDeviceId").value.trim(),
+          cloud_uid: $("cfgCloudUid").value.trim(),
+        });
+        let html = "";
+        for (const d of res.devices || []) {
+          html += `
+            <div class="discovered-card">
+              <div>
+                <strong>${escapeHtml(d.name || d.id)}</strong> (${d.online ? "在线" : "离线"})<br/>
+                <span class="hint">ID: <code>${escapeHtml(d.id)}</code> · Local Key: <code>${escapeHtml(d.local_key || "-")}</code></span>
+              </div>
+              <button class="btn sm primary" onclick='applyCloudDevice(${JSON.stringify(d)})'>一键导入</button>
+            </div>
+          `;
+        }
+        if (res.specification && res.specification.functions) {
+          html += `<div class="hint" style="margin-top: 10px;"><strong>设备可用控制指令 (Functions)：</strong><br/>` +
+            res.specification.functions.map((f) => `<code>${escapeHtml(f.code)}</code> (${escapeHtml(f.type)}: ${escapeHtml(f.values || "")})`).join(" · ") +
+            `</div>`;
+        }
+        $("cloudImportResults").innerHTML = html || `<div class="hint">未返回任何设备</div>`;
+      } catch (err) {
+        $("cloudImportResults").innerHTML = `<div class="hint" style="color: var(--danger);">导入失败：${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    window.applyCloudDevice = function (d) {
+      if (d.name) $("cfgName").value = d.name;
+      if (d.id) $("cfgDeviceId").value = d.id;
+      if (d.local_key) $("cfgLocalKey").value = d.local_key;
+      if (d.uid) $("cfgCloudUid").value = d.uid;
+      configDirty = true;
+      showToast("已导入 Device ID 与 Local Key，请点击「保存配置并测试连接」");
+    };
+
+    // DP inspector actions
+    $("pollDpBtn").addEventListener("click", async () => {
+      try {
+        const res = await api("/api/status");
+        renderStatus(res.status);
+        showToast("DP 数据已刷新");
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    $("sendRawDpBtn").addEventListener("click", async () => {
+      const dp = $("rawDpKey").value.trim();
+      const type = $("rawDpType").value;
+      const raw = $("rawDpVal").value.trim();
+      let value = raw;
+      if (type === "bool") value = raw.toLowerCase() === "true" || raw === "1";
+      else if (type === "int") value = parseInt(raw, 10);
+      try {
+        const res = await api("/api/dp", "POST", { dp, value });
+        renderStatus(res.status);
+        showToast(`已发送 DP[${dp}] = ${JSON.stringify(value)}`);
+        refreshState(false);
+      } catch (err) {
+        showToast("发送失败：" + err.message);
+      }
+    });
+
+    // Clear logs
+    $("clearLogsBtn").addEventListener("click", async () => {
+      await api("/api/logs", "DELETE");
+      renderLogs([]);
+      showToast("日志已清空");
+    });
+
+    // Init & periodic refresh
+    refreshState(true);
+    setInterval(updateLiveClocks, 1000);
+    setInterval(() => refreshState(false), 5000);
+  </script>
+</body>
+</html>
